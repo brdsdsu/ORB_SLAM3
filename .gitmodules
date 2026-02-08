@@ -1,0 +1,6 @@
+[submodule "third_party/pangolin"]
+	path = third_party/pangolin
+	url = https://github.com/stevenlovegrove/Pangolin.git
+[submodule "Thirdparty/Pangolin"]
+	path = Thirdparty/Pangolin
+	url = https://github.com/stevenlovegrove/Pangolin.git
