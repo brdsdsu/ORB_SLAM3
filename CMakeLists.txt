@@ -77,62 +77,97 @@ else()
     set(DOWNLOAD_DATASET ON)
 endif()
 
-if(DOWNLOAD_DATASET)
-    message(STATUS "Downloading EuRoc dataset...")
+# ---- EuRoC dataset helper (custom target + hint) ----
+# Creates a build target:
+#   cmake --build "<build_dir>" --target download_euroc
+#
+# The script downloads 3 new payloads, extracts them, and creates legacy entries:
+#   ${DATASET_DIR}/MH_01_easy, ${DATASET_DIR}/V1_01_easy, ...
 
-    # Define dataset URLs and target directories
-    file(MAKE_DIRECTORY ${DATASET_DIR})
+option(EUROC_KEEP_ZIPS "Keep downloaded EuRoC zip payloads after extraction" OFF)
+option(EUROC_CREATE_LEGACY_LAYOUT "Create legacy EuRoC layout entries at DATASET_DIR root" ON)
+option(EUROC_LINK_FALLBACK_COPY "If linking fails, copy folders (slow, uses space)" OFF)
 
-    set(DATASETS
-        "MH_01_easy|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/machine_hall/MH_01_easy/MH_01_easy.zip"
-        "MH_02_easy|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/machine_hall/MH_02_easy/MH_02_easy.zip"
-        "MH_03_medium|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/machine_hall/MH_03_medium/MH_03_medium.zip"
-        "MH_04_difficult|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/machine_hall/MH_04_difficult/MH_04_difficult.zip"
-        "MH_05_difficult|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/machine_hall/MH_05_difficult/MH_05_difficult.zip"
-        "V1_01_easy|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/vicon_room1/V1_01_easy/V1_01_easy.zip"
-        "V1_02_medium|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/vicon_room1/V1_02_medium/V1_02_medium.zip"
-        "V1_03_difficult|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/vicon_room1/V1_03_difficult/V1_03_difficult.zip"
-        "V2_01_easy|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/vicon_room2/V2_01_easy/V2_01_easy.zip"
-        "V2_02_medium|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/vicon_room2/V2_02_medium/V2_02_medium.zip"
-        "V2_03_difficult|http://robotics.ethz.ch/~asl-datasets/ijrr_euroc_mav_dataset/vicon_room2/V2_03_difficult/V2_03_difficult.zip"
-    )
-
-    foreach(dataset ${DATASETS})
-        string(REPLACE "|" ";" DATASET_INFO ${dataset})
-        list(GET DATASET_INFO 0 DATASET_NAME)
-        list(GET DATASET_INFO 1 DATASET_URL)
-
-        set(DATASET_PATH "${DATASET_DIR}/${DATASET_NAME}")
-        file(MAKE_DIRECTORY ${DATASET_PATH})
-
-        set(ZIP_FILE "${DATASET_PATH}/${DATASET_NAME}.zip")
-
-        # Download the dataset
-        execute_process(
-            COMMAND wget -O ${ZIP_FILE} ${DATASET_URL}
-            RESULT_VARIABLE WGET_RESULT
-        )
-
-        if(NOT WGET_RESULT EQUAL 0)
-            message(FATAL_ERROR "Failed to download dataset ${DATASET_NAME} from ${DATASET_URL}. Please check your internet connection or the URL.")
-        endif()
-
-        # Unzip the dataset
-        execute_process(
-            COMMAND unzip -o ${ZIP_FILE} -d ${DATASET_PATH}
-            RESULT_VARIABLE UNZIP_RESULT
-        )
-
-        if(NOT UNZIP_RESULT EQUAL 0)
-            message(FATAL_ERROR "Failed to unzip dataset ${DATASET_NAME}. Please make sure 'unzip' is installed and try again.")
-        endif()
-
-        # Remove the zip file after extraction
-        file(REMOVE ${ZIP_FILE})
-    endforeach()
-
-    message(STATUS "EuRoc dataset downloaded successfully.")
+# If your project already defines DATASET_DIR elsewhere, this won't override it.
+if(NOT DEFINED DATASET_DIR OR "${DATASET_DIR}" STREQUAL "")
+    set(DATASET_DIR "${CMAKE_SOURCE_DIR}/data/euroc" CACHE PATH "EuRoC dataset directory")
 endif()
+
+set(EUROC_SCRIPT "${CMAKE_CURRENT_LIST_DIR}/scripts/get_euroc.sh")
+
+find_program(BASH_EXEC bash)
+
+# Convert ON/OFF -> 1/0 for the script
+set(_EUROC_KEEP 0)
+if(EUROC_KEEP_ZIPS)
+    set(_EUROC_KEEP 1)
+endif()
+
+set(_EUROC_LEGACY 1)
+if(NOT EUROC_CREATE_LEGACY_LAYOUT)
+    set(_EUROC_LEGACY 0)
+endif()
+
+set(_EUROC_COPY 0)
+if(EUROC_LINK_FALLBACK_COPY)
+    set(_EUROC_COPY 1)
+endif()
+
+# Define the target (or a helpful failing target if prerequisites are missing)
+if(BASH_EXEC AND EXISTS "${EUROC_SCRIPT}")
+    add_custom_target(download_euroc
+        COMMAND "${CMAKE_COMMAND}" -E env
+            "EUROC_KEEP_ZIPS=${_EUROC_KEEP}"
+            "EUROC_CREATE_LEGACY_LAYOUT=${_EUROC_LEGACY}"
+            "EUROC_LINK_FALLBACK_COPY=${_EUROC_COPY}"
+            "${BASH_EXEC}" "${EUROC_SCRIPT}" "${DATASET_DIR}"
+        USES_TERMINAL
+        COMMENT "Downloading EuRoC dataset into: ${DATASET_DIR}"
+        VERBATIM
+    )
+else()
+    add_custom_target(download_euroc
+        COMMAND "${CMAKE_COMMAND}" -E echo "ERROR: Cannot run download_euroc."
+        COMMAND "${CMAKE_COMMAND}" -E echo " - bash found: ${BASH_EXEC}"
+        COMMAND "${CMAKE_COMMAND}" -E echo " - script exists: ${EUROC_SCRIPT}"
+        COMMAND "${CMAKE_COMMAND}" -E false
+        USES_TERMINAL
+        VERBATIM
+    )
+endif()
+
+# ---- Configure-time check + instruction ----
+# Check for legacy layout at dataset root (what your code expects).
+set(_EUROC_EXPECTED
+    MH_01_easy MH_02_easy MH_03_medium MH_04_difficult MH_05_difficult
+    V1_01_easy V1_02_medium V1_03_difficult
+    V2_01_easy V2_02_medium V2_03_difficult
+)
+
+set(_EUROC_MISSING "")
+foreach(_seq IN LISTS _EUROC_EXPECTED)
+    if(NOT EXISTS "${DATASET_DIR}/${_seq}")
+        list(APPEND _EUROC_MISSING "${_seq}")
+    endif()
+endforeach()
+
+if(_EUROC_MISSING)
+    list(LENGTH _EUROC_MISSING _miss_n)
+    message(STATUS "EuRoC dataset not detected in legacy layout at: ${DATASET_DIR}")
+    message(STATUS "Missing ${_miss_n} expected entries (e.g. ${DATASET_DIR}/MH_01_easy).")
+    message(STATUS "To download and set up the legacy layout, run:")
+    message(STATUS "  cmake --build \"${CMAKE_BINARY_DIR}\" --target download_euroc")
+else()
+    message(STATUS "EuRoC dataset detected (legacy layout) at: ${DATASET_DIR}")
+endif()
+
+# Keep compatibility with existing workflows:
+# If someone sets DOWNLOAD_DATASET=ON expecting action, print the same hint.
+if(DOWNLOAD_DATASET)
+    message(STATUS "NOTE: DOWNLOAD_DATASET is ON, but downloads are now done via the custom target.")
+    message(STATUS "Run: cmake --build \"${CMAKE_BINARY_DIR}\" --target download_euroc")
+endif()
+
 
 # To clean up the build
 # TODO: uncomment one at a time, and fix these!!!
