@@ -23,6 +23,13 @@ the CPU). All fork changes are kept out of the upstream files where possible:
 Runtime toggles: `ORB_HW_GATE=0` disables the PL strict-cell gate for A/B runs;
 `ORB_HW_DUMP=1` dumps the first level-0 frame for RTL testbench cross-checks.
 
+The accelerator itself is a separate repository: the VHDL sources, their self-checking
+testbenches, the Vivado block design and the KR260 device-tree overlay live in
+[brdsdsu/orb-slam3-fpga-frontend](https://github.com/brdsdsu/orb-slam3-fpga-frontend).
+That repository is private for now, so the link resolves only for members of the
+organization. Its README documents the interface this fork drives: the AXI4-Lite
+register map, the 128-bit keypoint layout, and the build ID that couples them.
+
 ### V1.0.1, May 18th, 2025
 Added a way to measure Sub-Stage ORB Timings. When enabled, an additional timing file, `ORBExtractorTimings.txt`, will be created that includes the timings in microseconds of:
 - Pyramid Building
