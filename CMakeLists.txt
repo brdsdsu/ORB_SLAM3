@@ -609,22 +609,22 @@ add_executable(mono_topological_screencast
 target_link_libraries(mono_topological_screencast ${PROJECT_NAME})
 target_compile_features(mono_topological_screencast PRIVATE cxx_std_17)
 
+# Frozen experiment generator from bfe3467: the published graphs predate the
+# simplified current tracker and its 1000-feature configuration.
+add_executable(mono_topological_reference Examples/Monocular/mono_topological_reference.cc)
+target_link_libraries(mono_topological_reference ${PROJECT_NAME})
+target_compile_features(mono_topological_reference PRIVATE cxx_std_17)
+
 # UI vocabulary trainer — trains a DBoW2 ORB vocabulary on screencast frames.
-# Source lives in the artifact root (outside the ORB_SLAM3 source tree); the
-# canonical copy is $TOPO_ARTIFACTS_ROOT/code/w7/train_uivoc.cc.
-# We use a PROJECT_SOURCE_DIR-relative symlink path so the build stays
-# relocatable: code/w7 is expected at $ORB_ROOT/../.. (the artifact root).
-# For portability we resolve via the TOPO_ARTIFACTS_ROOT environment variable
-# (passed in by build.sh), falling back to a sibling-directory heuristic.
-if(DEFINED ENV{TOPO_ARTIFACTS_ROOT})
-    set(TRAIN_UIVOC_SRC "$ENV{TOPO_ARTIFACTS_ROOT}/code/w7/train_uivoc.cc")
-else()
-    # Heuristic: artifact root is two levels above ORB_SLAM3 checkout
-    set(TRAIN_UIVOC_SRC "${PROJECT_SOURCE_DIR}/../../code/w7/train_uivoc.cc")
+# The recovered source lives in the sibling data pack. The cache variable
+# permits another location; standalone ORB builds can omit the optional tool.
+set(TRAIN_UIVOC_SRC "${PROJECT_SOURCE_DIR}/../topo-slam-data/code/w7/train_uivoc.cc"
+    CACHE FILEPATH "Optional vocabulary trainer source")
+if(EXISTS "${TRAIN_UIVOC_SRC}")
+    add_executable(train_uivoc "${TRAIN_UIVOC_SRC}")
+    target_link_libraries(train_uivoc ${PROJECT_NAME})
+    target_compile_features(train_uivoc PRIVATE cxx_std_17)
 endif()
-add_executable(train_uivoc ${TRAIN_UIVOC_SRC})
-target_link_libraries(train_uivoc ${PROJECT_NAME})
-target_compile_features(train_uivoc PRIVATE cxx_std_17)
 
 # Synthetic screencast generator — produces a parallax-rich test video
 # (3D-projected windows, moving cursor, window navigation) so SLAM can
