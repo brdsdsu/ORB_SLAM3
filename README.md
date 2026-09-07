@@ -1,5 +1,23 @@
 # ORB-SLAM3
 
+## Topo-SLAM reproduction mainline
+
+Use this repository's `no_gui` branch for ongoing development. It includes the
+recovered screencast/reproduction history as well as the pre-existing `no_gui`
+mainline. The former `workspace-reproduction` branch is retained only as a
+historical reference; new work belongs on `no_gui`.
+
+For the pinned, multi-repository paper reproduction, run `bash reproduce.sh`
+from the parent Topo-SLAM workspace, or this repository's forwarding script.
+The workspace's committed submodule revision remains the exact source lock;
+following a branch tip is not a substitute for that pin.
+
+EuRoC download support from the older mainline is retained, but downloading is
+opt-in with `-DDOWNLOAD_DATASET=ON`. Configuring Topo-SLAM does not require it.
+The restored `STATUS`, `analysis.Dockerfile`, and `generate_control_file.py`
+belong to the older OASIS artifact; their platform/badge statements are not
+claims about the current Topo-SLAM reproduction.
+
 ### V1.0, December 22th, 2021
 **Authors:** Carlos Campos, Richard Elvira, Juan J. Gómez Rodríguez, [José M. M. Montiel](http://webdiis.unizar.es/~josemari/), [Juan D. Tardos](http://webdiis.unizar.es/~jdtardos/).
 
