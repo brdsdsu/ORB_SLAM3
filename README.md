@@ -2,10 +2,12 @@
 
 ## Topo-SLAM reproduction mainline
 
-Use this repository's `no_gui` branch for ongoing development. It includes the
+Use this repository's `toposlam` branch for ongoing development. It includes the
 recovered screencast/reproduction history as well as the pre-existing `no_gui`
-mainline. The former `workspace-reproduction` branch is retained only as a
-historical reference; new work belongs on `no_gui`.
+mainline. The integrated local branch was renamed to `toposlam` to identify the
+paper project; this does not rename the remote default automatically. The former
+`workspace-reproduction` branch is retained only as a historical reference;
+new work belongs on `toposlam`.
 
 For the pinned, multi-repository paper reproduction, run `bash reproduce.sh`
 from the parent Topo-SLAM workspace, or this repository's forwarding script.
